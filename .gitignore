@@ -7,3 +7,6 @@ __pycache__/
 
 # 일부러 섞은 것의 정답지 — 공개 저장소에 올리지 않는다
 tools/answer/
+
+# data/ 로 다시 만들 수 있는 SQLite 파일 (python -X utf8 tools/build_my_db.py)
+my_data.db
