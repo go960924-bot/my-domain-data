@@ -1,0 +1,130 @@
+{
+  "title": "☕ {mon} 메뉴판 성적표",
+  "note": "직영점 전체 합계 · 매출은 부가세 빼고 · 배분 원가는 장부 5110(직영점 매출원가)을 메뉴에 나눈 금액",
+  "sql": "SELECT p.product_name AS \"메뉴\", p.category AS \"분류\", SUM(m.qty) AS \"판매 잔 수\", SUM(m.net_sales) AS \"매출\", SUM(m.cost_amount) AS \"배분 원가\", SUM(m.net_sales) - SUM(m.cost_amount) AS \"매출총이익\", ROUND(SUM(m.cost_amount) * 100.0 / SUM(m.net_sales), 1)::DOUBLE AS \"배분 원가율\", ROUND(SUM(m.cost_amount) * 1.0 / SUM(m.qty))::DOUBLE AS \"한 잔 배분 원가\", p.recipe_cost AS \"한 잔 표준 원가\" FROM menu_sales m JOIN products p ON p.product_id = m.product_id WHERE m.sales_month = '{month}' GROUP BY p.product_name, p.category, p.recipe_cost ORDER BY \"매출\" DESC",
+  "columns": {
+    "name": "메뉴",
+    "category": "분류",
+    "qty": "판매 잔 수",
+    "sales": "매출",
+    "cost": "배분 원가",
+    "margin": "매출총이익",
+    "rate": "배분 원가율",
+    "unit_cost": "한 잔 배분 원가",
+    "recipe": "한 잔 표준 원가"
+  },
+  "money": {
+    "divisor": 10000,
+    "unit": "만원"
+  },
+  "categories": [
+    {
+      "name": "전체",
+      "icon": "🍽️"
+    },
+    {
+      "name": "커피",
+      "icon": "☕"
+    },
+    {
+      "name": "논커피",
+      "icon": "🍫"
+    },
+    {
+      "name": "티",
+      "icon": "🍵"
+    },
+    {
+      "name": "에이드",
+      "icon": "🍋"
+    },
+    {
+      "name": "스무디·빙수",
+      "icon": "🍧"
+    },
+    {
+      "name": "디저트",
+      "icon": "🥐"
+    }
+  ],
+  "badges": [
+    {
+      "below": 30,
+      "label": "남는 장사",
+      "tone": "good"
+    },
+    {
+      "atleast": 40,
+      "label": "배분 원가 주의",
+      "tone": "warn"
+    }
+  ],
+  "summary": [
+    {
+      "icon": "🥇",
+      "title": "제일 많이 팔린 메뉴",
+      "pick": "max",
+      "by": "qty",
+      "text": "{name}",
+      "sub": "{value} 팔렸어요. 오늘도 열일 중!"
+    },
+    {
+      "icon": "💰",
+      "title": "제일 많이 남긴 메뉴",
+      "pick": "max",
+      "by": "margin",
+      "text": "{name}",
+      "sub": "배분 원가 빼고 {value} 남겼어요"
+    },
+    {
+      "icon": "🟢",
+      "title": "남는 장사 메뉴",
+      "pick": "count",
+      "by": "rate",
+      "below": 30,
+      "text": "{count}개",
+      "sub": "배분 원가율 {limit}% 미만 · {names}",
+      "none": "배분 원가율 {limit}% 미만 메뉴가 없어요"
+    },
+    {
+      "icon": "⚠️",
+      "title": "배분 원가 주의 메뉴",
+      "pick": "count",
+      "by": "rate",
+      "atleast": 40,
+      "text": "{count}개",
+      "sub": "배분 원가율 {limit}% 이상 · {names}",
+      "none": "배분 원가율 {limit}% 넘는 메뉴가 없어요. 굿!"
+    }
+  ],
+  "texts": {
+    "loading": "메뉴판 펼치는 중…",
+    "empty": "이 분류에는 이번 달 팔린 메뉴가 없어요",
+    "total": "합계",
+    "qty_unit": "잔",
+    "cost_sub": "한 잔: 배분 {unit_cost}원 · 표준 {recipe}원",
+    "names_more": "외 {n}개",
+    "dev": "🛠 개발자 보기",
+    "bar": "매출 중 배분 원가"
+  },
+  "reconcile": {
+    "sql": "WITH mm AS (SELECT SUM(net_sales) AS s, SUM(cost_amount) AS c FROM menu_sales WHERE sales_month = '{month}'), bk AS (SELECT SUM(CASE WHEN l.account_code = '4110' THEN COALESCE(l.credit_amount, 0) - COALESCE(l.debit_amount, 0) ELSE 0 END) AS s, SUM(CASE WHEN l.account_code = '5110' THEN COALESCE(l.debit_amount, 0) - COALESCE(l.credit_amount, 0) ELSE 0 END) AS c FROM journal_lines l JOIN journal_entries e ON e.je_id = l.je_id JOIN stores st ON st.store_id = l.store_id WHERE e.fiscal_period = '{month}' AND st.store_type = '직영' AND l.account_code IN ('4110', '5110') AND e.reversal_of_je_id IS NULL AND e.je_id NOT IN (SELECT reversal_of_je_id FROM journal_entries WHERE reversal_of_je_id IS NOT NULL)) SELECT mm.s AS \"메뉴 매출\", bk.s AS \"장부 4110\", mm.c AS \"메뉴 배분 원가\", bk.c AS \"장부 5110\" FROM mm, bk",
+    "pairs": [
+      {
+        "menu": "메뉴 매출",
+        "book": "장부 4110",
+        "label": "매출"
+      },
+      {
+        "menu": "메뉴 배분 원가",
+        "book": "장부 5110",
+        "label": "배분 원가"
+      }
+    ],
+    "ok_text": "✅ 메뉴 합계가 장부와 딱 맞아요",
+    "diff_text": "⚠️ 장부와 다른 곳이 있어요: {items}",
+    "item_text": "{label} {diff}",
+    "hint": "눌러서 자세히",
+    "note": "장부는 정의서 기준(역분개 전표와 그 원 전표 제외)이에요. 회계에서 취소만 되고 다시 발행되지 않은 달은 POS(메뉴) 쪽 금액이 남아 차이가 나요."
+  }
+}

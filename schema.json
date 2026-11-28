@@ -1,0 +1,303 @@
+{
+ "note": "한 줄이 무엇인지(grain)는 사람이 정한 것입니다. 조인하기 전에 반드시 봅니다.",
+ "tables": {
+  "stores": {
+   "grain": "점포 1곳",
+   "rows": 300,
+   "columns": [
+    {
+     "name": "store_id",
+     "type": "VARCHAR"
+    },
+    {
+     "name": "store_name",
+     "type": "VARCHAR"
+    },
+    {
+     "name": "store_type",
+     "type": "VARCHAR",
+     "values": [
+      "가맹",
+      "직영"
+     ]
+    },
+    {
+     "name": "region",
+     "type": "VARCHAR",
+     "values": [
+      "강원",
+      "경기",
+      "경상",
+      "광주",
+      "대구",
+      "대전",
+      "부산",
+      "서울",
+      "울산",
+      "인천",
+      "전라",
+      "충청"
+     ]
+    },
+    {
+     "name": "open_date",
+     "type": "DATE"
+    },
+    {
+     "name": "close_date",
+     "type": "DATE"
+    },
+    {
+     "name": "area_m2",
+     "type": "INTEGER"
+    },
+    {
+     "name": "royalty_rate",
+     "type": "DOUBLE"
+    }
+   ]
+  },
+  "budgets": {
+   "grain": "점포 × 계정 × 월 예산",
+   "rows": 29167,
+   "columns": [
+    {
+     "name": "budget_month",
+     "type": "VARCHAR",
+     "values": [
+      "2025-01",
+      "2025-02",
+      "2025-03",
+      "2025-04",
+      "2025-05",
+      "2025-06",
+      "2025-07",
+      "2025-08",
+      "2025-09",
+      "2025-10",
+      "2025-11",
+      "2025-12"
+     ]
+    },
+    {
+     "name": "store_id",
+     "type": "VARCHAR"
+    },
+    {
+     "name": "account_code",
+     "type": "VARCHAR"
+    },
+    {
+     "name": "account_name",
+     "type": "VARCHAR"
+    },
+    {
+     "name": "budget_amount",
+     "type": "BIGINT"
+    }
+   ]
+  },
+  "journal_entries": {
+   "grain": "회계 전표 1건",
+   "rows": 11584,
+   "columns": [
+    {
+     "name": "je_id",
+     "type": "VARCHAR"
+    },
+    {
+     "name": "je_date",
+     "type": "DATE"
+    },
+    {
+     "name": "fiscal_period",
+     "type": "VARCHAR",
+     "values": [
+      "2025-01",
+      "2025-02",
+      "2025-03",
+      "2025-04",
+      "2025-05",
+      "2025-06",
+      "2025-07",
+      "2025-08",
+      "2025-09",
+      "2025-10",
+      "2025-11",
+      "2025-12"
+     ]
+    },
+    {
+     "name": "je_type",
+     "type": "VARCHAR",
+     "values": [
+      "결산",
+      "매출",
+      "비용",
+      "선수금",
+      "수익인식",
+      "역분개",
+      "원가"
+     ]
+    },
+    {
+     "name": "source",
+     "type": "VARCHAR",
+     "values": [
+      "AP",
+      "POS",
+      "SCM",
+      "가맹청구",
+      "고정자산",
+      "급여",
+      "수기"
+     ]
+    },
+    {
+     "name": "ref_doc_no",
+     "type": "VARCHAR"
+    },
+    {
+     "name": "description",
+     "type": "VARCHAR"
+    },
+    {
+     "name": "reversal_of_je_id",
+     "type": "VARCHAR"
+    }
+   ]
+  },
+  "journal_lines": {
+   "grain": "전표 1건의 계정 라인 1개",
+   "rows": 41686,
+   "columns": [
+    {
+     "name": "je_id",
+     "type": "VARCHAR"
+    },
+    {
+     "name": "line_no",
+     "type": "INTEGER"
+    },
+    {
+     "name": "account_code",
+     "type": "VARCHAR"
+    },
+    {
+     "name": "account_name",
+     "type": "VARCHAR"
+    },
+    {
+     "name": "store_id",
+     "type": "VARCHAR"
+    },
+    {
+     "name": "debit_amount",
+     "type": "BIGINT"
+    },
+    {
+     "name": "credit_amount",
+     "type": "BIGINT"
+    }
+   ]
+  },
+  "products": {
+   "grain": "메뉴 1개",
+   "rows": 22,
+   "columns": [
+    {
+     "name": "product_id",
+     "type": "VARCHAR"
+    },
+    {
+     "name": "product_name",
+     "type": "VARCHAR"
+    },
+    {
+     "name": "category",
+     "type": "VARCHAR",
+     "values": [
+      "논커피",
+      "디저트",
+      "스무디·빙수",
+      "에이드",
+      "커피",
+      "티"
+     ]
+    },
+    {
+     "name": "temperature",
+     "type": "VARCHAR",
+     "values": [
+      "HOT",
+      "ICED"
+     ]
+    },
+    {
+     "name": "list_price",
+     "type": "INTEGER"
+    },
+    {
+     "name": "recipe_cost",
+     "type": "INTEGER"
+    },
+    {
+     "name": "launch_date",
+     "type": "DATE"
+    },
+    {
+     "name": "end_date",
+     "type": "DATE"
+    },
+    {
+     "name": "season_months",
+     "type": "VARCHAR"
+    }
+   ]
+  },
+  "menu_sales": {
+   "grain": "직영점 × 메뉴 × 월 판매",
+   "rows": 20737,
+   "columns": [
+    {
+     "name": "sales_month",
+     "type": "VARCHAR",
+     "values": [
+      "2025-01",
+      "2025-02",
+      "2025-03",
+      "2025-04",
+      "2025-05",
+      "2025-06",
+      "2025-07",
+      "2025-08",
+      "2025-09",
+      "2025-10",
+      "2025-11",
+      "2025-12"
+     ]
+    },
+    {
+     "name": "store_id",
+     "type": "VARCHAR"
+    },
+    {
+     "name": "product_id",
+     "type": "VARCHAR"
+    },
+    {
+     "name": "qty",
+     "type": "INTEGER"
+    },
+    {
+     "name": "net_sales",
+     "type": "BIGINT"
+    },
+    {
+     "name": "cost_amount",
+     "type": "BIGINT"
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,42 @@
+{
+  "id": "direct_contribution_per_store",
+  "name": "직영점 한 곳당 월 공헌이익",
+  "purpose": "월간 보고서에서, 그 달 실적이 있는 직영점 한 곳이 변동비를 빼고 평균 얼마를 남겨 고정비를 갚는 데 쓰는지",
+  "kind": "base",
+  "unit": "원",
+  "scale": 1,
+  "elements": {
+    "numerator": "그 달 직영점 매출(4110, 대변 − 차변)에서 변동비(5110 · 6130 · 6140 · 6220, 차변 − 대변)를 뺀 합계. 변동비 구분은 docs/데이터_사전.md 회사 규칙을 따른다",
+    "denominator": "그 달 손익 계정(4110 · 5110 · 6xxx) 라인이 하나라도 나온 직영점 수 (store_id 수)",
+    "period": "월 단위. 기준은 회계기간(journal_entries.fiscal_period)",
+    "filter": "stores.store_type = '직영'",
+    "exclusion": "역분개 전표와 그 원 전표 둘 다 (분자 · 분모 모두)",
+    "min_sample": { "value": 30, "reason": "분모 30곳. 지역별로 나눌 때 몇 곳 차이로 금액이 흔들리지 않게" },
+    "reasons": {
+      "period": "마감 기간에 다음 달 날짜로 기록된 전표도 원래 달 실적에 넣어야 회사 월 마감과 숫자가 맞아요",
+      "filter": "가맹점 매출은 본부 장부에 없고 로열티로만 들어와서, 섞으면 한 곳당 금액이 의미 없어져요",
+      "exclusion": "취소된 거래를 빼야 실제로 일어난 거래만 남아요. 한쪽만 빼면 취소된 금액이 두 번 잡혀요"
+    }
+  },
+  "sql": "WITH x AS (SELECT l.store_id, l.account_code, COALESCE(l.credit_amount, 0) - COALESCE(l.debit_amount, 0) AS cr_net FROM journal_lines l JOIN journal_entries e ON e.je_id = l.je_id JOIN stores s ON s.store_id = l.store_id WHERE e.fiscal_period = '{month}' AND s.store_type = '직영' AND e.reversal_of_je_id IS NULL AND e.je_id NOT IN (SELECT reversal_of_je_id FROM journal_entries WHERE reversal_of_je_id IS NOT NULL) AND (l.account_code IN ('4110', '5110') OR l.account_code LIKE '6%')) SELECT SUM(CASE WHEN account_code IN ('4110', '5110', '6130', '6140', '6220') THEN cr_net ELSE 0 END) AS numerator, COUNT(DISTINCT store_id) AS denominator FROM x",
+  "sources": ["journal_lines.account_code", "journal_lines.credit_amount", "journal_lines.debit_amount", "journal_lines.store_id", "journal_entries.fiscal_period", "journal_entries.reversal_of_je_id", "stores.store_type"],
+  "rejected": [
+    {
+      "name": "㉮ 매출총이익(4110 − 5110)으로",
+      "sql": "WITH x AS (SELECT l.store_id, l.account_code, COALESCE(l.credit_amount, 0) - COALESCE(l.debit_amount, 0) AS cr_net FROM journal_lines l JOIN journal_entries e ON e.je_id = l.je_id JOIN stores s ON s.store_id = l.store_id WHERE e.fiscal_period = '{month}' AND s.store_type = '직영' AND e.reversal_of_je_id IS NULL AND e.je_id NOT IN (SELECT reversal_of_je_id FROM journal_entries WHERE reversal_of_je_id IS NOT NULL) AND (l.account_code IN ('4110', '5110') OR l.account_code LIKE '6%')) SELECT SUM(CASE WHEN account_code IN ('4110', '5110') THEN cr_net ELSE 0 END) AS numerator, COUNT(DISTINCT store_id) AS denominator FROM x",
+      "reason": "회사 규칙이 변동비로 보는 수도광열비 · 소모품비 · 지급수수료가 빠져, 고정비를 갚는 데 쓸 수 있는 돈이 부풀려진다"
+    },
+    {
+      "name": "㉯ 인건비(6110)까지 변동비로 넣어서",
+      "sql": "WITH x AS (SELECT l.store_id, l.account_code, COALESCE(l.credit_amount, 0) - COALESCE(l.debit_amount, 0) AS cr_net FROM journal_lines l JOIN journal_entries e ON e.je_id = l.je_id JOIN stores s ON s.store_id = l.store_id WHERE e.fiscal_period = '{month}' AND s.store_type = '직영' AND e.reversal_of_je_id IS NULL AND e.je_id NOT IN (SELECT reversal_of_je_id FROM journal_entries WHERE reversal_of_je_id IS NOT NULL) AND (l.account_code IN ('4110', '5110') OR l.account_code LIKE '6%')) SELECT SUM(CASE WHEN account_code IN ('4110', '5110', '6130', '6140', '6220', '6110') THEN cr_net ELSE 0 END) AS numerator, COUNT(DISTINCT store_id) AS denominator FROM x",
+      "reason": "회사 규칙은 인건비를 고정비로 보므로, 고정비가 변동비 쪽에서 먼저 빠져 공헌이익이 작게 나온다"
+    },
+    {
+      "name": "㉰ 판매촉진비(6210)까지 변동비로 넣어서",
+      "sql": "WITH x AS (SELECT l.store_id, l.account_code, COALESCE(l.credit_amount, 0) - COALESCE(l.debit_amount, 0) AS cr_net FROM journal_lines l JOIN journal_entries e ON e.je_id = l.je_id JOIN stores s ON s.store_id = l.store_id WHERE e.fiscal_period = '{month}' AND s.store_type = '직영' AND e.reversal_of_je_id IS NULL AND e.je_id NOT IN (SELECT reversal_of_je_id FROM journal_entries WHERE reversal_of_je_id IS NOT NULL) AND (l.account_code IN ('4110', '5110') OR l.account_code LIKE '6%')) SELECT SUM(CASE WHEN account_code IN ('4110', '5110', '6130', '6140', '6220', '6210') THEN cr_net ELSE 0 END) AS numerator, COUNT(DISTINCT store_id) AS denominator FROM x",
+      "reason": "회사 규칙은 판매촉진비를 고정비로 보므로, 판촉을 한 달과 안 한 달의 공헌이익이 판촉비만큼 출렁인다"
+    }
+  ],
+  "unanswerable": "메뉴별 공헌이익(변동비 중 수도광열비 · 소모품비 · 지급수수료를 메뉴에 나눈 데이터가 없다) · 본부 공통비를 배부한 뒤의 공헌이익(배부 데이터가 없다)",
+  "decision": null
+}

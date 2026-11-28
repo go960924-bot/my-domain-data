@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FP&amp;A 데이터 ERD</title>
+<style>
+  body { margin: 0; padding: 24px 16px; background: #ffffff; color: #1f2328;
+         font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; line-height: 1.6; }
+  main { max-width: 960px; margin: 0 auto; }
+  h1 { font-size: 1.4rem; margin: 0 0 4px; }
+  h2 { font-size: 1.1rem; margin: 28px 0 4px; }
+  .note { color: #59636e; font-size: .9rem; margin: 0 0 20px; }
+  .diagram { overflow-x: auto; border: 1px solid #d1d9e0; border-radius: 8px; padding: 16px; }
+  table { border-collapse: collapse; width: 100%; margin-top: 8px; font-size: .95rem; }
+  th, td { border: 1px solid #d1d9e0; padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: #f6f8fa; }
+  td.n { text-align: right; white-space: nowrap; }
+  code { font-family: Consolas, monospace; }
+</style>
+</head>
+<body>
+<main>
+  <h1>FP&amp;A 데이터 ERD</h1>
+  <p class="note">선은 컬럼 이름이 아니라 데이터 값이 실제로 이어지는지 조회해서 확인한 것만 그렸습니다. 컬럼은 키와 지표(실적 · 예산 · 차이) 계산에 쓰는 것만 넣었습니다.
+    점선은 외래 키가 아니라 여러 컬럼(점포 + 계정 + 월)을 맞춰 붙이는 관계입니다.</p>
+
+  <div class="diagram">
+<pre class="mermaid">
+erDiagram
+    stores ||--o{ budgets : "store_id"
+    stores ||--o{ journal_lines : "store_id"
+    journal_entries ||--|{ journal_lines : "je_id"
+    journal_entries ||--o| journal_entries : "reversal_of_je_id"
+    budgets |o..o{ journal_lines : "store_id + account_code + 월"
+    products ||--|{ menu_sales : "product_id"
+    stores ||--o{ menu_sales : "store_id (직영점만)"
+
+    stores {
+        VARCHAR store_id PK
+        VARCHAR store_type "직영 / 가맹"
+        DATE open_date "오픈일"
+        DATE close_date "폐점일, 영업 중이면 빈 값"
+    }
+    budgets {
+        VARCHAR budget_month PK "YYYY-MM"
+        VARCHAR store_id PK, FK
+        VARCHAR account_code PK "손익 계정만"
+        BIGINT budget_amount "예산(원)"
+    }
+    journal_entries {
+        VARCHAR je_id PK
+        VARCHAR fiscal_period "회계기간, 보고 기준 월"
+        VARCHAR je_type "역분개 · 수익인식 등"
+        VARCHAR ref_doc_no "근거 문서, 유일하지 않음"
+        VARCHAR reversal_of_je_id FK "역분개한 원 전표"
+    }
+    journal_lines {
+        VARCHAR je_id PK, FK
+        INTEGER line_no PK
+        VARCHAR store_id FK
+        VARCHAR account_code "1·2xxx 재무상태표, 4~6xxx 손익"
+        BIGINT debit_amount "차변(원)"
+        BIGINT credit_amount "대변(원)"
+    }
+    products {
+        VARCHAR product_id PK
+        VARCHAR category "분류"
+        INTEGER recipe_cost "잔당 레시피 원가"
+    }
+    menu_sales {
+        VARCHAR sales_month PK "YYYY-MM"
+        VARCHAR store_id PK, FK
+        VARCHAR product_id PK, FK
+        INTEGER qty "판매 잔 수"
+        BIGINT net_sales "매출(원, 부가세 별도)"
+        BIGINT cost_amount "원가(원)"
+    }
+</pre>
+  </div>
+
+  <h2>테이블마다 한 행이 뜻하는 것</h2>
+  <table>
+    <thead><tr><th>테이블</th><th>한 행</th><th>행 수</th></tr></thead>
+    <tbody>
+      <tr><td><code>stores</code></td><td>점포 1곳 (직영 · 가맹). 2024년 이전에 폐점한 점포도 남아 있음</td><td class="n">300</td></tr>
+      <tr><td><code>budgets</code></td><td>점포 1곳 × 손익 계정 1개 × 월 1개의 예산 (2025-01 ~ 2025-12)</td><td class="n">29,167</td></tr>
+      <tr><td><code>journal_entries</code></td><td>회계 전표 1건. 어느 달 실적인지는 <code>fiscal_period</code>로 정함</td><td class="n">11,584</td></tr>
+      <tr><td><code>journal_lines</code></td><td>전표 1건 안의 계정 라인 1개. 차변 또는 대변 중 하나만 있음 (전표당 2~6줄)</td><td class="n">41,686</td></tr>
+      <tr><td><code>products</code></td><td>메뉴 1개 (가상 커피 · 음료 브랜드)</td><td class="n">22</td></tr>
+      <tr><td><code>menu_sales</code></td><td>직영점 1곳 × 메뉴 1개 × 월 1개의 판매. 점포 · 월 합계는 장부의 4110 · 5110 과 맞춤(취소만 된 달은 다름) — 행 단위로 이어지는 선은 아니라 그리지 않음</td><td class="n">20,737</td></tr>
+    </tbody>
+  </table>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
+<script>mermaid.initialize({ startOnLoad: true, theme: "default" });</script>
+</body>
+</html>

@@ -1,0 +1,103 @@
+{
+  "kpis": [
+    "direct_sales_per_store",
+    "direct_cost_per_store",
+    "direct_profit_per_store",
+    "direct_contribution_per_store"
+  ],
+  "trends": [
+    "direct_sales_per_store",
+    "direct_cost_per_store",
+    "direct_profit_per_store",
+    "direct_contribution_per_store"
+  ],
+  "titles": {
+    "kpis": "☕ {mon} 장부 한 장 요약",
+    "kpis_sub": "직영점 한 곳 평균 · 만 원 단위 (숫자에 마우스를 올리면 원 단위)",
+    "trends": "📈 1월부터 {mon}까지, 장사 흐름",
+    "trend_total": "1월~{mon} 누적",
+    "trend_total_partial": "값이 없는 달은 빼고 더했어요"
+  },
+  "texts": {
+    "wait": "계산기 타닥타닥…",
+    "error": "계산이 꼬였어요",
+    "hidden": "가게 수가 적어서 쉿!",
+    "first": "첫 달이라 비교할 달이 없어요",
+    "same": "지난달과 똑같아요",
+    "prev_label": "전월 대비"
+  },
+  "spotlight": {
+    "title": "🏪 {mon} 이달의 점포",
+    "loading": "점장님이 장부 넘겨 보는 중…",
+    "excluded_text": "이번 달에 문을 열거나 닫은 {n}곳은 순위에서 쉬어 가요",
+    "excluded_none": "이번 달은 모든 직영점이 한 달 내내 문을 열었어요 👏",
+    "excluded_sql": "WITH x AS (SELECT l.store_id, l.account_code, COALESCE(l.credit_amount, 0) - COALESCE(l.debit_amount, 0) AS cr FROM journal_lines l JOIN journal_entries e ON e.je_id = l.je_id JOIN stores s ON s.store_id = l.store_id WHERE e.fiscal_period = '{month}' AND s.store_type = '직영' AND e.reversal_of_je_id IS NULL AND e.je_id NOT IN (SELECT reversal_of_je_id FROM journal_entries WHERE reversal_of_je_id IS NOT NULL) AND (l.account_code IN ('4110', '5110') OR l.account_code LIKE '6%')), p AS (SELECT store_id, SUM(CASE WHEN account_code = '4110' THEN cr ELSE 0 END) AS sales, SUM(cr) AS profit FROM x GROUP BY store_id) SELECT COUNT(*) AS n FROM p JOIN stores s ON s.store_id = p.store_id WHERE NOT (s.open_date <= DATE '{month_start}' AND (s.close_date IS NULL OR s.close_date >= DATE '{month_end}'))",
+    "divisor": 10000,
+    "unit": "만원",
+    "boards": [
+      {
+        "icon": "🏆",
+        "title": "매출 1등 점포",
+        "quip": "아아가 제일 많이 나간 곳! 사장님 어깨 으쓱",
+        "label": "판 돈",
+        "ranks": [
+          "🥇",
+          "🥈",
+          "🥉"
+        ],
+        "sql": "WITH x AS (SELECT l.store_id, l.account_code, COALESCE(l.credit_amount, 0) - COALESCE(l.debit_amount, 0) AS cr FROM journal_lines l JOIN journal_entries e ON e.je_id = l.je_id JOIN stores s ON s.store_id = l.store_id WHERE e.fiscal_period = '{month}' AND s.store_type = '직영' AND e.reversal_of_je_id IS NULL AND e.je_id NOT IN (SELECT reversal_of_je_id FROM journal_entries WHERE reversal_of_je_id IS NOT NULL) AND (l.account_code IN ('4110', '5110') OR l.account_code LIKE '6%')), p AS (SELECT store_id, SUM(CASE WHEN account_code = '4110' THEN cr ELSE 0 END) AS sales, SUM(cr) AS profit FROM x GROUP BY store_id) SELECT s.store_name AS name, s.region AS region, p.sales AS amount FROM p JOIN stores s ON s.store_id = p.store_id WHERE s.open_date <= DATE '{month_start}' AND (s.close_date IS NULL OR s.close_date >= DATE '{month_end}') ORDER BY p.sales DESC, s.store_id LIMIT 3"
+      },
+      {
+        "icon": "🐢",
+        "title": "힘내요 점포",
+        "quip": "천천히 가도 괜찮아요. 다음 달엔 쭉쭉!",
+        "label": "남긴 돈",
+        "ranks": [
+          "1",
+          "2",
+          "3"
+        ],
+        "negative_badge": "적자 🥲",
+        "sql": "WITH x AS (SELECT l.store_id, l.account_code, COALESCE(l.credit_amount, 0) - COALESCE(l.debit_amount, 0) AS cr FROM journal_lines l JOIN journal_entries e ON e.je_id = l.je_id JOIN stores s ON s.store_id = l.store_id WHERE e.fiscal_period = '{month}' AND s.store_type = '직영' AND e.reversal_of_je_id IS NULL AND e.je_id NOT IN (SELECT reversal_of_je_id FROM journal_entries WHERE reversal_of_je_id IS NOT NULL) AND (l.account_code IN ('4110', '5110') OR l.account_code LIKE '6%')), p AS (SELECT store_id, SUM(CASE WHEN account_code = '4110' THEN cr ELSE 0 END) AS sales, SUM(cr) AS profit FROM x GROUP BY store_id) SELECT s.store_name AS name, s.region AS region, p.profit AS amount FROM p JOIN stores s ON s.store_id = p.store_id WHERE s.open_date <= DATE '{month_start}' AND (s.close_date IS NULL OR s.close_date >= DATE '{month_end}') ORDER BY p.profit ASC, s.store_id LIMIT 3"
+      }
+    ]
+  },
+  "display": {
+    "direct_sales_per_store": {
+      "icon": "☕",
+      "short": "판 돈",
+      "hint": "가게 한 곳이 한 달에 판 돈 (매출)",
+      "divisor": 10000,
+      "unit": "만원",
+      "pill_unit": "만",
+      "den_unit": "곳"
+    },
+    "direct_cost_per_store": {
+      "icon": "🧾",
+      "short": "쓴 돈",
+      "hint": "재료비 · 인건비 · 월세까지 다 합친 돈 (비용)",
+      "divisor": 10000,
+      "unit": "만원",
+      "pill_unit": "만",
+      "den_unit": "곳"
+    },
+    "direct_profit_per_store": {
+      "icon": "💰",
+      "short": "남긴 돈",
+      "hint": "판 돈에서 쓴 돈을 뺀 돈 (손익)",
+      "divisor": 10000,
+      "unit": "만원",
+      "pill_unit": "만",
+      "den_unit": "곳"
+    },
+    "direct_contribution_per_store": {
+      "icon": "🥤",
+      "short": "재료비 빼고 남은 돈",
+      "hint": "월세 · 월급을 갚는 데 쓸 수 있는 돈 (공헌이익)",
+      "divisor": 10000,
+      "unit": "만원",
+      "pill_unit": "만",
+      "den_unit": "곳"
+    }
+  }
+}

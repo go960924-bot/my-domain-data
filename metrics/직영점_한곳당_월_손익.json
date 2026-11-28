@@ -1,0 +1,37 @@
+{
+  "id": "direct_profit_per_store",
+  "name": "직영점 한 곳당 월 손익",
+  "purpose": "월간 보고서에서, 그 달 실적이 있는 직영점 한 곳이 평균 얼마를 남겼는지",
+  "kind": "derived",
+  "unit": "원",
+  "scale": 1,
+  "elements": {
+    "numerator": "a = 직영점 한 곳당 월 매출 (direct_sales_per_store) 에서 b = 직영점 한 곳당 월 비용 (direct_cost_per_store) 을 뺀다",
+    "denominator": "두 입력 정의서와 같다 — 그 달 손익 계정(4110 · 5110 · 6xxx) 라인이 하나라도 나온 직영점 수 (store_id 수)",
+    "period": "월 단위. 기준은 회계기간(journal_entries.fiscal_period)",
+    "filter": "stores.store_type = '직영'",
+    "exclusion": "역분개 전표와 그 원 전표 둘 다",
+    "min_sample": { "value": 30, "reason": "분모 30곳. 지역별로 나눌 때 몇 곳 차이로 금액이 흔들리지 않게 (입력 정의서가 30곳 미만이면 값을 비우므로 이 지표도 표시하지 않는다)" },
+    "reasons": {
+      "period": "마감 기간에 다음 달 날짜로 기록된 전표도 원래 달 실적에 넣어야 회사 월 마감과 숫자가 맞아요",
+      "filter": "가맹점 매출은 본부 장부에 없고 로열티로만 들어와서, 섞으면 한 곳당 금액이 의미 없어져요",
+      "exclusion": "취소된 거래를 빼야 실제로 일어난 거래만 남아요. 한쪽만 빼면 취소된 금액이 두 번 잡혀요"
+    }
+  },
+  "inputs": { "a": "direct_sales_per_store", "b": "direct_cost_per_store" },
+  "formula": "a - b",
+  "rejected": [
+    {
+      "name": "㉮ 매출총이익(4110 − 5110)만으로",
+      "sql": "WITH x AS (SELECT l.store_id, l.account_code, COALESCE(l.credit_amount, 0) - COALESCE(l.debit_amount, 0) AS cr_net FROM journal_lines l JOIN journal_entries e ON e.je_id = l.je_id JOIN stores s ON s.store_id = l.store_id WHERE e.fiscal_period = '{month}' AND s.store_type = '직영' AND e.reversal_of_je_id IS NULL AND e.je_id NOT IN (SELECT reversal_of_je_id FROM journal_entries WHERE reversal_of_je_id IS NOT NULL) AND (l.account_code IN ('4110', '5110') OR l.account_code LIKE '6%')) SELECT SUM(CASE WHEN account_code IN ('4110', '5110') THEN cr_net ELSE 0 END) AS numerator, COUNT(DISTINCT store_id) AS denominator FROM x",
+      "reason": "인건비 · 임차료 같은 판매관리비가 빠져, 점포가 실제로 남긴 돈이 아니라 식자재만 뺀 금액이 된다"
+    },
+    {
+      "name": "㉯ 손익을 점포별로 구한 뒤 흑자 점포만 평균",
+      "sql": "WITH x AS (SELECT l.store_id, SUM(COALESCE(l.credit_amount, 0) - COALESCE(l.debit_amount, 0)) AS profit FROM journal_lines l JOIN journal_entries e ON e.je_id = l.je_id JOIN stores s ON s.store_id = l.store_id WHERE e.fiscal_period = '{month}' AND s.store_type = '직영' AND e.reversal_of_je_id IS NULL AND e.je_id NOT IN (SELECT reversal_of_je_id FROM journal_entries WHERE reversal_of_je_id IS NOT NULL) AND (l.account_code IN ('4110', '5110') OR l.account_code LIKE '6%') GROUP BY l.store_id) SELECT SUM(profit) AS numerator, COUNT(*) AS denominator FROM x WHERE profit > 0",
+      "reason": "적자 점포를 빼고 평균을 내서, 직영점 전체가 남긴 돈보다 좋게 보인다"
+    }
+  ],
+  "unanswerable": "본부 공통비 배부 후 점포 손익 · 법인세 차감 후 손익",
+  "decision": null
+}

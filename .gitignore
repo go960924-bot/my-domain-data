@@ -1,0 +1,9 @@
+# 배포 · 실행 부산물
+.vercel/
+__pycache__/
+*.pyc
+.env
+.env.*
+
+# 일부러 섞은 것의 정답지 — 공개 저장소에 올리지 않는다
+tools/answer/

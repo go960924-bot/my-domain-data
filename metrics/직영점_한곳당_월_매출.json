@@ -1,0 +1,42 @@
+{
+  "id": "direct_sales_per_store",
+  "name": "직영점 한 곳당 월 매출",
+  "purpose": "월간 보고서에서, 그 달 실적이 있는 직영점 한 곳이 평균 얼마를 팔았는지",
+  "kind": "base",
+  "unit": "원",
+  "scale": 1,
+  "elements": {
+    "numerator": "그 달 직영점 매출(4110) 실적 합계 (대변 − 차변)",
+    "denominator": "그 달 손익 계정(4110 · 5110 · 6xxx) 라인이 하나라도 나온 직영점 수 (store_id 수)",
+    "period": "월 단위. 기준은 회계기간(journal_entries.fiscal_period)",
+    "filter": "stores.store_type = '직영'",
+    "exclusion": "역분개 전표와 그 원 전표 둘 다 (분자 · 분모 모두)",
+    "min_sample": { "value": 30, "reason": "분모 30곳. 지역별로 나눌 때 몇 곳 차이로 금액이 흔들리지 않게" },
+    "reasons": {
+      "period": "마감 기간에 다음 달 날짜로 기록된 전표도 원래 달 실적에 넣어야 회사 월 마감과 숫자가 맞아요",
+      "filter": "가맹점 매출은 본부 장부에 없고 로열티로만 들어와서, 섞으면 한 곳당 금액이 의미 없어져요",
+      "exclusion": "취소된 거래를 빼야 실제로 일어난 거래만 남아요. 한쪽만 빼면 취소된 금액이 두 번 잡혀요"
+    }
+  },
+  "sql": "WITH x AS (SELECT l.store_id, l.account_code, COALESCE(l.credit_amount, 0) - COALESCE(l.debit_amount, 0) AS cr_net FROM journal_lines l JOIN journal_entries e ON e.je_id = l.je_id JOIN stores s ON s.store_id = l.store_id WHERE e.fiscal_period = '{month}' AND s.store_type = '직영' AND e.reversal_of_je_id IS NULL AND e.je_id NOT IN (SELECT reversal_of_je_id FROM journal_entries WHERE reversal_of_je_id IS NOT NULL) AND (l.account_code IN ('4110', '5110') OR l.account_code LIKE '6%')) SELECT SUM(CASE WHEN account_code = '4110' THEN cr_net ELSE 0 END) AS numerator, COUNT(DISTINCT store_id) AS denominator FROM x",
+  "sources": ["journal_lines.account_code", "journal_lines.credit_amount", "journal_lines.debit_amount", "journal_lines.store_id", "journal_entries.fiscal_period", "journal_entries.reversal_of_je_id", "stores.store_type"],
+  "rejected": [
+    {
+      "name": "㉮ 분모를 stores 의 영업 중 직영점 전체로 (그 달 말일 기준 영업 중)",
+      "sql": "SELECT (SELECT SUM(COALESCE(l.credit_amount, 0) - COALESCE(l.debit_amount, 0)) FROM journal_lines l JOIN journal_entries e ON e.je_id = l.je_id JOIN stores s ON s.store_id = l.store_id WHERE e.fiscal_period = '{month}' AND s.store_type = '직영' AND l.account_code = '4110' AND e.reversal_of_je_id IS NULL AND e.je_id NOT IN (SELECT reversal_of_je_id FROM journal_entries WHERE reversal_of_je_id IS NOT NULL)) AS numerator, COUNT(*) AS denominator FROM stores WHERE store_type = '직영' AND open_date <= DATE '{month_end}' AND (close_date IS NULL OR close_date > DATE '{month_end}')",
+      "reason": "실적이 한 줄도 없는 직영점까지 분모에 들어가, 실제로 판 점포의 평균이 아니게 된다"
+    },
+    {
+      "name": "㉯ 기간을 전기일(je_date)이 속한 달로",
+      "sql": "WITH x AS (SELECT l.store_id, l.account_code, COALESCE(l.credit_amount, 0) - COALESCE(l.debit_amount, 0) AS cr_net FROM journal_lines l JOIN journal_entries e ON e.je_id = l.je_id JOIN stores s ON s.store_id = l.store_id WHERE strftime(e.je_date, '%Y-%m') = '{month}' AND s.store_type = '직영' AND e.reversal_of_je_id IS NULL AND e.je_id NOT IN (SELECT reversal_of_je_id FROM journal_entries WHERE reversal_of_je_id IS NOT NULL) AND (l.account_code IN ('4110', '5110') OR l.account_code LIKE '6%')) SELECT SUM(CASE WHEN account_code = '4110' THEN cr_net ELSE 0 END) AS numerator, COUNT(DISTINCT store_id) AS denominator FROM x",
+      "reason": "마감 기간에 다음 달 날짜로 기록된 전표가 다른 달로 넘어가, 회사의 월 마감 기준과 어긋난다"
+    },
+    {
+      "name": "㉰ 분자를 POS 전표(source = 'POS')만으로",
+      "sql": "WITH x AS (SELECT l.store_id, l.account_code, e.source, COALESCE(l.credit_amount, 0) - COALESCE(l.debit_amount, 0) AS cr_net FROM journal_lines l JOIN journal_entries e ON e.je_id = l.je_id JOIN stores s ON s.store_id = l.store_id WHERE e.fiscal_period = '{month}' AND s.store_type = '직영' AND e.reversal_of_je_id IS NULL AND e.je_id NOT IN (SELECT reversal_of_je_id FROM journal_entries WHERE reversal_of_je_id IS NOT NULL) AND (l.account_code IN ('4110', '5110') OR l.account_code LIKE '6%')) SELECT SUM(CASE WHEN account_code = '4110' AND source = 'POS' THEN cr_net ELSE 0 END) AS numerator, COUNT(DISTINCT store_id) AS denominator FROM x",
+      "reason": "역분개 뒤 다시 끊은 수기 매출 전표가 빠져, 장부에 남은 매출보다 적게 잡힌다"
+    }
+  ],
+  "unanswerable": "객단가(결제 건수 · 고객 수가 데이터에 없다)",
+  "decision": null
+}
